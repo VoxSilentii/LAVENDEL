@@ -1,0 +1,853 @@
+{
+  "subtitle": {
+    "en": "LAVENDEL live wallpaper for Windows",
+    "ru": "LAVENDEL — живые обои для Windows"
+  },
+  "pill_run": {
+    "en": "Running in the hidden icons",
+    "ru": "Работает в скрытых значках"
+  },
+  "pill_off": {
+    "en": "Not running",
+    "ru": "Не запущено"
+  },
+  "lang_auto": {
+    "en": "Auto",
+    "ru": "Авто"
+  },
+  "sec_library": {
+    "en": "Playback",
+    "ru": "Воспроизведение"
+  },
+  "screen": {
+    "en": "Screen {n}",
+    "ru": "Экран {n}"
+  },
+  "screen_main": {
+    "en": "main",
+    "ru": "основной"
+  },
+  "lib_title": {
+    "en": "Library",
+    "ru": "Библиотека"
+  },
+  "lib_change": {
+    "en": "Change folder",
+    "ru": "Сменить папку"
+  },
+  "lib_default": {
+    "en": "Default folder",
+    "ru": "Папка по умолчанию"
+  },
+  "lib_add": {
+    "en": "Add files",
+    "ru": "Добавить файлы"
+  },
+  "lib_drop": {
+    "en": "You can also drop pictures and videos on this window.",
+    "ru": "Можно также перетащить картинки и видео в это окно."
+  },
+  "empty_title": {
+    "en": "Your wallpapers folder is empty",
+    "ru": "Папка обоев пуста"
+  },
+  "empty_text": {
+    "en": "Add pictures or videos, or choose another folder.",
+    "ru": "Добавьте картинки или видео либо выберите другую папку."
+  },
+  "now_on": {
+    "en": "Now on {screen}",
+    "ru": "Сейчас: {screen}"
+  },
+  "now_none": {
+    "en": "nothing chosen yet",
+    "ru": "пока ничего не выбрано"
+  },
+  "paused": {
+    "en": "Paused",
+    "ru": "Пауза"
+  },
+  "pause": {
+    "en": "Pause",
+    "ru": "Пауза"
+  },
+  "resume": {
+    "en": "Resume",
+    "ru": "Продолжить"
+  },
+  "fit": {
+    "en": "Fit",
+    "ru": "Масштаб"
+  },
+  "fit_Fill": {
+    "en": "Fill",
+    "ru": "Заполнить"
+  },
+  "fit_Fit": {
+    "en": "Fit inside",
+    "ru": "Вписать"
+  },
+  "fit_Stretch": {
+    "en": "Stretch",
+    "ru": "Растянуть"
+  },
+  "fit_Center": {
+    "en": "Center",
+    "ru": "По центру"
+  },
+  "quality": {
+    "en": "Quality",
+    "ru": "Качество"
+  },
+  "q_Low": {
+    "en": "Low",
+    "ru": "Низкое"
+  },
+  "q_Balanced": {
+    "en": "Balanced",
+    "ru": "Сбалансированное"
+  },
+  "q_High": {
+    "en": "High",
+    "ru": "Высокое"
+  },
+  "ap_title": {
+    "en": "Playback rules",
+    "ru": "Правила воспроизведения"
+  },
+  "ap_intro": {
+    "en": "Choose what the wallpaper does in each situation. Pause keeps the last picture and carries on from the same moment; Stop releases the video and starts over.",
+    "ru": "Выберите, что делать обоям в каждой ситуации. «Пауза» оставляет последний кадр и продолжает с того же места; «Остановить» освобождает видео и запускает его заново."
+  },
+  "ap_fullscreen": {
+    "en": "A full-screen app is open",
+    "ru": "Открыто приложение на весь экран"
+  },
+  "ap_fullscreen_d": {
+    "en": "A game, video or presentation fills that screen.",
+    "ru": "Игра, видео или презентация занимают весь экран."
+  },
+  "ap_covered": {
+    "en": "An app is maximized",
+    "ru": "Окно развёрнуто"
+  },
+  "ap_covered_d": {
+    "en": "A maximized window hides the desktop on that screen.",
+    "ru": "Развёрнутое окно закрывает рабочий стол на этом экране."
+  },
+  "ap_battery": {
+    "en": "On battery",
+    "ru": "От батареи"
+  },
+  "ap_battery_d": {
+    "en": "The laptop runs on battery.",
+    "ru": "Ноутбук работает от батареи."
+  },
+  "ap_audio": {
+    "en": "Another app plays sound",
+    "ru": "Другое приложение воспроизводит звук"
+  },
+  "ap_audio_d": {
+    "en": "Music or a video plays somewhere else (this app is never counted).",
+    "ru": "Музыка или видео играют в другом приложении (это приложение не учитывается)."
+  },
+  "ap_focus": {
+    "en": "Another app is in front",
+    "ru": "Другое приложение на переднем плане"
+  },
+  "ap_focus_d": {
+    "en": "Any window other than the desktop has the focus on that screen.",
+    "ru": "Любое окно, кроме рабочего стола, находится на переднем плане этого экрана."
+  },
+  "ap_saver": {
+    "en": "Battery saver is on",
+    "ru": "Включена экономия заряда"
+  },
+  "ap_saver_d": {
+    "en": "Windows battery saver is switched on.",
+    "ru": "В Windows включена экономия заряда."
+  },
+  "ap_locked": {
+    "en": "Screen locked or remote session",
+    "ru": "Экран заблокирован или идёт удалённый сеанс"
+  },
+  "ap_locked_d": {
+    "en": "You are signed out of the screen or connected remotely.",
+    "ru": "Вы вышли из системы или подключились удалённо."
+  },
+  "act_Keep": {
+    "en": "Keep running",
+    "ru": "Продолжать"
+  },
+  "act_Mute": {
+    "en": "Mute",
+    "ru": "Без звука"
+  },
+  "act_Pause": {
+    "en": "Pause",
+    "ru": "Пауза"
+  },
+  "act_Stop": {
+    "en": "Stop",
+    "ru": "Остановить"
+  },
+  "au_title": {
+    "en": "Sound",
+    "ru": "Звук"
+  },
+  "au_mute": {
+    "en": "Mute all videos",
+    "ru": "Выключить звук всех видео"
+  },
+  "au_mute_d": {
+    "en": "Videos start silent; turn this off to hear them.",
+    "ru": "Видео начинают воспроизводиться без звука; выключите, чтобы слышать их."
+  },
+  "au_volume": {
+    "en": "Volume",
+    "ru": "Громкость"
+  },
+  "au_screen": {
+    "en": "On {screen}",
+    "ru": "Звук: {screen}"
+  },
+  "au_screen_mute": {
+    "en": "Mute this screen",
+    "ru": "Выключить звук этого экрана"
+  },
+  "au_follow": {
+    "en": "Same as all",
+    "ru": "Как везде"
+  },
+  "tray_pause": {
+    "en": "Pause all",
+    "ru": "Приостановить всё"
+  },
+  "tray_resume": {
+    "en": "Resume all",
+    "ru": "Продолжить всё"
+  },
+  "tray_mute": {
+    "en": "Mute sound",
+    "ru": "Выключить звук"
+  },
+  "tray_volume": {
+    "en": "Volume",
+    "ru": "Громкость"
+  },
+  "tray_next": {
+    "en": "Next wallpaper",
+    "ru": "Следующие обои"
+  },
+  "tray_rules": {
+    "en": "Playback rules",
+    "ru": "Правила воспроизведения"
+  },
+  "tray_settings": {
+    "en": "Settings…",
+    "ru": "Настройки…"
+  },
+  "autostart": {
+    "en": "Start with Windows",
+    "ru": "Запускать при входе в Windows"
+  },
+  "autostart_d": {
+    "en": "Choose how LAVENDEL starts when you sign in.",
+    "ru": "Выберите, как LAVENDEL запускается при входе в Windows."
+  },
+  "autostart_failed": {
+    "en": "Could not change autostart. Check your Windows permissions.",
+    "ru": "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0438\u0437\u043c\u0435\u043d\u0438\u0442\u044c \u0430\u0432\u0442\u043e\u0437\u0430\u043f\u0443\u0441\u043a. \u041f\u0440\u043e\u0432\u0435\u0440\u044c\u0442\u0435 \u043f\u0440\u0430\u0432\u0430 Windows."
+  },
+  "autostart_needs_admin": {
+    "en": "Windows needs administrator approval to change the fast-start task. Approve the prompt and try again.",
+    "ru": "\u0414\u043b\u044f \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f \u0437\u0430\u0434\u0430\u043d\u0438\u044f \u0443\u0441\u043a\u043e\u0440\u0435\u043d\u043d\u043e\u0433\u043e \u0437\u0430\u043f\u0443\u0441\u043a\u0430 Windows \u0442\u0440\u0435\u0431\u0443\u0435\u0442 \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u0435 \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u0430. \u041f\u043e\u0434\u0442\u0432\u0435\u0440\u0434\u0438\u0442\u0435 \u0437\u0430\u043f\u0440\u043e\u0441 \u0438 \u043f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u0435."
+  },
+  "autostart_admin_required": {
+    "en": "This Windows account cannot change the fast-start task. An administrator account is required.",
+    "ru": "\u042d\u0442\u0430 \u0443\u0447\u0451\u0442\u043d\u0430\u044f \u0437\u0430\u043f\u0438\u0441\u044c Windows \u043d\u0435 \u043c\u043e\u0436\u0435\u0442 \u0438\u0437\u043c\u0435\u043d\u0438\u0442\u044c \u0437\u0430\u0434\u0430\u043d\u0438\u0435 \u0443\u0441\u043a\u043e\u0440\u0435\u043d\u043d\u043e\u0433\u043e \u0437\u0430\u043f\u0443\u0441\u043a\u0430. \u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044f \u0443\u0447\u0451\u0442\u043d\u0430\u044f \u0437\u0430\u043f\u0438\u0441\u044c \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u0430."
+  },
+  "autostart_needs_admin_note": {
+    "en": "Fast start is protected by Windows: changing it may ask for administrator approval.",
+    "ru": "\u0423\u0441\u043a\u043e\u0440\u0435\u043d\u043d\u044b\u0439 \u0437\u0430\u043f\u0443\u0441\u043a \u0437\u0430\u0449\u0438\u0449\u0451\u043d Windows: \u043f\u0440\u0438 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u0438 \u043c\u043e\u0436\u0435\u0442 \u043f\u043e\u0442\u0440\u0435\u0431\u043e\u0432\u0430\u0442\u044c\u0441\u044f \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u0435 \u0430\u0434\u043c\u0438\u043d\u0438\u0441\u0442\u0440\u0430\u0442\u043e\u0440\u0430."
+  },
+  "auto_disabled": {
+    "en": "Off",
+    "ru": "Выключено"
+  },
+  "auto_standard": {
+    "en": "Standard start",
+    "ru": "Обычный запуск"
+  },
+  "auto_fast": {
+    "en": "Fast start (recommended)",
+    "ru": "Ускоренный запуск (рекомендуется)"
+  },
+  "autostart_unknown": {
+    "en": "Windows did not report the autostart state. Reopen the settings to check again.",
+    "ru": "Windows не сообщил состояние автозапуска. Откройте настройки ещё раз, чтобы проверить."
+  },
+  "autostart_conflict": {
+    "en": "Both autostart mechanisms were active in Windows. Reopen the settings to normalise them.",
+    "ru": "В Windows были активны оба механизма автозапуска. Откройте настройки ещё раз, чтобы привести их в порядок."
+  },  "footer_quit": {
+    "en": "Quit LAVENDEL",
+    "ru": "Выйти из LAVENDEL"
+  },
+  "footer_close": {
+    "en": "Close (keeps running)",
+    "ru": "Закрыть (приложение продолжит работу)"
+  },
+  "dlg_media": {
+    "en": "Pictures and videos",
+    "ru": "Изображения и видео"
+  },
+  "dlg_folder": {
+    "en": "Choose the wallpapers folder",
+    "ru": "Выбор папки с обоями"
+  },
+  "dlg_add": {
+    "en": "Add wallpapers",
+    "ru": "Добавление обоев"
+  },
+  "lib_search": {
+    "en": "Search wallpapers",
+    "ru": "Поиск обоев"
+  },
+  "lib_nomatch": {
+    "en": "No wallpapers match.",
+    "ru": "Нет подходящих обоев."
+  },
+  "sort_by": {
+    "en": "Sort by",
+    "ru": "Сортировка"
+  },
+  "sort_Name": {
+    "en": "Name",
+    "ru": "По имени"
+  },
+  "sort_Added": {
+    "en": "Date added",
+    "ru": "По дате добавления"
+  },
+  "sort_Modified": {
+    "en": "Date modified",
+    "ru": "По дате изменения"
+  },
+  "sort_Size": {
+    "en": "Size",
+    "ru": "По размеру"
+  },
+  "sort_Type": {
+    "en": "Type (picture / video)",
+    "ru": "По типу (изображение / видео)"
+  },
+  "sort_Random": {
+    "en": "Random",
+    "ru": "Случайно"
+  },
+  "sort_asc": {
+    "en": "Ascending ↑",
+    "ru": "По возрастанию ↑"
+  },
+  "sort_desc": {
+    "en": "Descending ↓",
+    "ru": "По убыванию ↓"
+  },
+  "sort_shuffle": {
+    "en": "Shuffle again",
+    "ru": "Перемешать снова"
+  },
+  "f_all": {
+    "en": "All",
+    "ru": "Все"
+  },
+  "f_root": {
+    "en": "No folder",
+    "ru": "Без папки"
+  },
+  "f_new": {
+    "en": "New folder",
+    "ru": "Новая папка"
+  },
+  "f_rename": {
+    "en": "Rename folder",
+    "ru": "Переименовать папку"
+  },
+  "f_delete": {
+    "en": "Delete empty folder",
+    "ru": "Удалить пустую папку"
+  },
+  "sel_count": {
+    "en": "{n} selected",
+    "ru": "Выбрано: {n}"
+  },
+  "sel_move": {
+    "en": "Move to folder",
+    "ru": "Переместить в папку"
+  },
+  "sel_remove": {
+    "en": "Remove",
+    "ru": "Удалить"
+  },
+  "sel_clear": {
+    "en": "Clear selection",
+    "ru": "Снять выделение"
+  },
+  "m_use": {
+    "en": "Use on {screen}",
+    "ru": "Применить: {screen}"
+  },
+  "m_rename": {
+    "en": "Rename",
+    "ru": "Переименовать"
+  },
+  "m_move": {
+    "en": "Move to folder…",
+    "ru": "Переместить в папку…"
+  },
+  "m_reveal": {
+    "en": "Show in Explorer",
+    "ru": "Показать в Проводнике"
+  },
+  "m_remove": {
+    "en": "Remove (to the Recycle Bin)",
+    "ru": "Удалить (в Корзину)"
+  },
+  "m_root": {
+    "en": "Library folder (no subfolder)",
+    "ru": "Папка библиотеки (без подпапки)"
+  },
+  "m_newfolder": {
+    "en": "New folder…",
+    "ru": "Новая папка…"
+  },
+  "dlg_rename": {
+    "en": "Rename wallpaper",
+    "ru": "Переименовать обои"
+  },
+  "dlg_newfolder": {
+    "en": "Name of the new folder",
+    "ru": "Название новой папки"
+  },
+  "dlg_renamefolder": {
+    "en": "Rename folder",
+    "ru": "Переименовать папку"
+  },
+  "dlg_ok": {
+    "en": "OK",
+    "ru": "ОК"
+  },
+  "dlg_cancel": {
+    "en": "Cancel",
+    "ru": "Отмена"
+  },
+  "lib_msg_move": {
+    "en": "Moved {n}",
+    "ru": "Перемещено: {n}"
+  },
+  "lib_msg_renamed": {
+    "en": "{n} renamed to avoid overwriting",
+    "ru": "{n} переименовано, чтобы не перезаписать"
+  },
+  "lib_msg_rename": {
+    "en": "Renamed",
+    "ru": "Переименовано"
+  },
+  "lib_msg_remove": {
+    "en": "{n} sent to the Recycle Bin",
+    "ru": "Отправлено в Корзину: {n}"
+  },
+  "lib_msg_mkdir": {
+    "en": "Folder created",
+    "ru": "Папка создана"
+  },
+  "lib_msg_rmdir": {
+    "en": "Folder deleted",
+    "ru": "Папка удалена"
+  },
+  "lib_msg_mvdir": {
+    "en": "Folder renamed",
+    "ru": "Папка переименована"
+  },
+  "lib_msg_failed": {
+    "en": "{n} failed",
+    "ru": "Не удалось: {n}"
+  },
+  "lib_err_path": {
+    "en": "That file is not in the library.",
+    "ru": "Этот файл не в библиотеке."
+  },
+  "lib_err_name": {
+    "en": "That name is not allowed. Avoid \\ / : * ? \" < > |",
+    "ru": "Недопустимое имя. Избегайте \\ / : * ? \" < > |"
+  },
+  "lib_err_exists": {
+    "en": "That name already exists.",
+    "ru": "Такое имя уже существует."
+  },
+  "lib_err_busy": {
+    "en": "The file is in use. Try again in a moment.",
+    "ru": "Файл используется. Повторите попытку позже."
+  },
+  "lib_err_not_empty": {
+    "en": "The folder is not empty.",
+    "ru": "Папка не пуста."
+  },
+  "lib_err_move": {
+    "en": "Nothing could be moved.",
+    "ru": "Не удалось ничего переместить."
+  },
+  "lib_err_remove": {
+    "en": "Nothing could be removed.",
+    "ru": "Не удалось ничего удалить."
+  },
+  "fit_Tile": {
+    "en": "Tile",
+    "ru": "Мозаика"
+  },
+  "fit_Span": {
+    "en": "Span all screens",
+    "ru": "На все экраны"
+  },
+  "fit_anchor": {
+    "en": "Position",
+    "ru": "Положение"
+  },
+  "fit_zoom": {
+    "en": "Zoom",
+    "ru": "Масштаб"
+  },
+  "fit_bg": {
+    "en": "Background",
+    "ru": "Фон"
+  },
+  "fit_blur": {
+    "en": "Blurred copy instead",
+    "ru": "Размытая копия"
+  },
+  "fit_span_note": {
+    "en": "One picture across all your screens: it applies to every screen.",
+    "ru": "Одно изображение на все экраны: применяется ко всем экранам."
+  },
+  "anc_TopLeft": {
+    "en": "Top left",
+    "ru": "Сверху слева"
+  },
+  "anc_Top": {
+    "en": "Top",
+    "ru": "Сверху"
+  },
+  "anc_TopRight": {
+    "en": "Top right",
+    "ru": "Сверху справа"
+  },
+  "anc_Left": {
+    "en": "Left",
+    "ru": "Слева"
+  },
+  "anc_Center": {
+    "en": "Center",
+    "ru": "По центру"
+  },
+  "anc_Right": {
+    "en": "Right",
+    "ru": "Справа"
+  },
+  "anc_BottomLeft": {
+    "en": "Bottom left",
+    "ru": "Снизу слева"
+  },
+  "anc_Bottom": {
+    "en": "Bottom",
+    "ru": "Снизу"
+  },
+  "anc_BottomRight": {
+    "en": "Bottom right",
+    "ru": "Снизу справа"
+  },
+  "rail_sub": {
+    "en": "Live wallpaper",
+    "ru": "Живые обои"
+  },
+  "lang_label": {
+    "en": "Language",
+    "ru": "Язык"
+  },
+  "theme_label": {
+    "en": "Appearance",
+    "ru": "Оформление"
+  },
+  "theme_auto": {
+    "en": "Auto",
+    "ru": "Авто"
+  },
+  "theme_light": {
+    "en": "Light",
+    "ru": "Светлое"
+  },
+  "theme_dark": {
+    "en": "Dark",
+    "ru": "Тёмное"
+  },
+  "sec_playback": {
+    "en": "Settings",
+    "ru": "Настройки"
+  },
+  "sec_about": {
+    "en": "About",
+    "ru": "О программе"
+  },
+  "hsub_library": {
+    "en": "Pick what is behind your icons.",
+    "ru": "Выберите, что будет за значками."
+  },
+  "hsub_playback": {
+    "en": "How it plays, and when it stops.",
+    "ru": "Как воспроизводятся обои и когда останавливаются."
+  },
+  "hsub_about": {
+    "en": "Version.",
+    "ru": "Версия."
+  },
+  "fit_d": {
+    "en": "How a picture or video fills the screen.",
+    "ru": "Как изображение или видео заполняет экран."
+  },
+  "q_d": {
+    "en": "Higher quality uses more power.",
+    "ru": "Более высокое качество расходует больше энергии."
+  },
+  "startup": {
+    "en": "Startup",
+    "ru": "Запуск"
+  },
+  "playing": {
+    "en": "Playing",
+    "ru": "Воспроизведение"
+  },
+  "about_version": {
+    "en": "Version",
+    "ru": "Версия"
+  },
+  "credit": {
+    "en": "Original project by Nader Alzghoul (NJ-Burrito). Wallpapers belong to their authors.",
+    "ru": "Оригинальный проект — Nader Alzghoul (NJ-Burrito). Права на обои принадлежат их авторам."
+  },
+  "about_origin": {
+    "en": "LAVENDEL is an independent derivative of NJ-Wallpaper. It is not the original project and is not made or endorsed by its author.",
+    "ru": "LAVENDEL — независимая производная версия NJ-Wallpaper. Это не оригинальный проект, и оригинальный автор не создавал её и не поддерживает."
+  },
+  "about_license": {
+    "en": "MIT License. Original copyright © 2026 Nader Alzghoul.",
+    "ru": "Лицензия MIT. Исходные авторские права © 2026 Nader Alzghoul."
+  },
+  "about_signature": {
+    "en": "Original author's signature: Nader Alzghoul (NJ-Burrito).",
+    "ru": "Подпись оригинального автора: Nader Alzghoul (NJ-Burrito)."
+  },
+  "sec_workshop": {
+    "en": "Steam Workshop",
+    "ru": "Мастерская Steam"
+  },
+  "hsub_workshop": {
+    "en": "Wallpaper Engine items downloaded through Steam. Videos can be imported; other types are shown as unsupported.",
+    "ru": "Обои Wallpaper Engine, скачанные через Steam. Видео можно импортировать; другие типы отображаются как неподдерживаемые."
+  },
+  "ws_title": {
+    "en": "Steam Workshop",
+    "ru": "Мастерская Steam"
+  },
+  "ws_sub": {
+    "en": "Wallpaper Engine items downloaded through Steam. Videos can be imported; other types are shown as unsupported.",
+    "ru": "Обои Wallpaper Engine, скачанные через Steam. Видео можно импортировать; другие типы отображаются как неподдерживаемые."
+  },
+  "ws_refresh": {
+    "en": "Refresh",
+    "ru": "Обновить"
+  },
+  "ws_loading": {
+    "en": "Checking Steam…",
+    "ru": "Проверяем Steam…"
+  },
+  "ws_no_steam": {
+    "en": "Steam was not found on this PC.",
+    "ru": "Steam не найден на этом компьютере."
+  },
+  "ws_no_folder": {
+    "en": "No downloaded Wallpaper Engine Workshop folder was found.",
+    "ru": "Не найдена папка скачанных обоев Wallpaper Engine."
+  },
+  "ws_empty": {
+    "en": "No Wallpaper Engine items were found.",
+    "ru": "Обои Wallpaper Engine не найдены."
+  },
+  "ws_filter": {
+    "en": "Filter",
+    "ru": "Фильтр"
+  },
+  "ws_filter_available": {
+    "en": "Available",
+    "ru": "Доступные"
+  },
+  "ws_filter_all": {
+    "en": "All",
+    "ru": "Все"
+  },
+  "ws_none_available": {
+    "en": "No items can be imported. Switch to All to see unsupported items.",
+    "ru": "Нет проектов, доступных для импорта. Переключитесь на «Все», чтобы увидеть неподдерживаемые."
+  },
+  "ws_sort_added": {
+    "en": "Date added",
+    "ru": "По дате добавления"
+  },
+  "ws_sort_by": {
+    "en": "Sort by",
+    "ru": "Сортировка"
+  },
+  "ws_sort_order": {
+    "en": "Workshop order",
+    "ru": "По порядку"
+  },
+  "ws_video": {
+    "en": "Video",
+    "ru": "Видео"
+  },
+  "ws_preview": {
+    "en": "Preview",
+    "ru": "Превью"
+  },
+  "ws_file": {
+    "en": "Video file",
+    "ru": "Видеофайл"
+  },
+  "ws_no_preview": {
+    "en": "no preview",
+    "ru": "нет превью"
+  },
+  "ws_import": {
+    "en": "Import",
+    "ru": "Импортировать"
+  },
+  "ws_use": {
+    "en": "Use",
+    "ru": "Использовать"
+  },
+  "ws_close": {
+    "en": "Close",
+    "ru": "Закрыть"
+  },
+  "ws_importing": {
+    "en": "Importing…",
+    "ru": "Импорт…"
+  },
+  "ws_imported": {
+    "en": "Imported into the library: {name}",
+    "ru": "Импортировано в библиотеку: {name}"
+  },
+  "ws_imported_chip": {
+    "en": "Imported",
+    "ru": "Импортировано"
+  },
+  "ws_size": {
+    "en": "Size",
+    "ru": "Размер"
+  },
+  "ws_format": {
+    "en": "Format",
+    "ru": "Формат"
+  },
+  "ws_used": {
+    "en": "Assigned: {screen}",
+    "ru": "Назначено: {screen}"
+  },
+  "ws_err_invalid": {
+    "en": "The Workshop file failed validation.",
+    "ru": "Файл Workshop не прошёл проверку."
+  },
+  "ws_err_copy": {
+    "en": "Could not copy the video into the library.",
+    "ru": "Не удалось скопировать видео в библиотеку."
+  },
+  "ws_err_space": {
+    "en": "Not enough free disk space.",
+    "ru": "Недостаточно свободного места на диске."
+  },
+  "ws_err_busy": {
+    "en": "An import is already running.",
+    "ru": "Импорт уже выполняется."
+  },
+  "ws_err_config": {
+    "en": "Could not read the settings.",
+    "ru": "Не удалось прочитать настройки."
+  },
+  "ws_err_missing": {
+    "en": "The imported file is no longer in the library.",
+    "ru": "Импортированный файл больше не находится в библиотеке."
+  },
+  "ws_open": {
+    "en": "Open Steam Workshop",
+    "ru": "Открыть Steam Workshop"
+  },
+  "ws_already": {
+    "en": "These wallpapers are already in the local library.",
+    "ru": "Эти обои уже есть в локальной библиотеке."
+  },
+  "ws_err_access": {
+    "en": "Could not read the Workshop folder.",
+    "ru": "Не удалось прочитать папку Workshop."
+  },
+  "ws_type_video": {
+    "en": "Video",
+    "ru": "Видео"
+  },
+  "ws_type_scene": {
+    "en": "Scene",
+    "ru": "Сцена"
+  },
+  "ws_type_web": {
+    "en": "Web",
+    "ru": "Веб"
+  },
+  "ws_type_application": {
+    "en": "Application",
+    "ru": "Приложение"
+  },
+  "ws_type_unknown": {
+    "en": "Unknown",
+    "ru": "Неизвестно"
+  },
+  "ws_reason_scene": {
+    "en": "Scene wallpapers are not supported. The app plays video wallpapers only.",
+    "ru": "Тип Scene не поддерживается. Приложение воспроизводит только видеообои."
+  },
+  "ws_reason_web": {
+    "en": "Web wallpapers are not supported for security reasons.",
+    "ru": "Веб-обои не поддерживаются по соображениям безопасности."
+  },
+  "ws_reason_application": {
+    "en": "Wallpapers with executable content are not supported.",
+    "ru": "Обои с исполняемым содержимым не поддерживаются."
+  },
+  "ws_reason_unknown": {
+    "en": "Unknown wallpaper type.",
+    "ru": "Неизвестный тип обоев."
+  },
+  "ws_reason_video_format": {
+    "en": "Video format is not supported.",
+    "ru": "Формат видео не поддерживается."
+  },
+  "ws_reason_video_missing": {
+    "en": "Video not found or corrupted.",
+    "ru": "Видео не найдено или повреждено."
+  },
+  "ws_reason_video_too_large": {
+    "en": "The video is too large.",
+    "ru": "Видео слишком большое."
+  },
+  "ws_reason_unsupported": {
+    "en": "This wallpaper type is not supported.",
+    "ru": "Этот тип обоев не поддерживается."
+  }
+}

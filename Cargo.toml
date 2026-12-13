@@ -1,0 +1,68 @@
+[package]
+name = "nj-wallpaper"
+# The package keeps its original name for compatibility; the binary name is the user-visible LAVENDEL.exe.
+version = "0.2.9"
+edition = "2021"
+authors = ["LAVENDEL contributors"]
+description = "LAVENDEL: a live wallpaper for Windows, based on NJ-Wallpaper by Nader Alzghoul (NJ-Burrito)"
+license = "MIT"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+windows-core = "0.58"
+windows = { version = "0.58", features = [
+  "implement",
+  "Win32_Foundation",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_Common",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_Graphics_Gdi",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D11",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_Graphics_Imaging",
+  "Win32_Media_MediaFoundation",
+  "Win32_System_Com",
+  "Win32_Storage_FileSystem",
+  "Win32_Storage_Xps",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Threading",
+  "Win32_System_Power",
+  "Win32_System_RemoteDesktop",
+  "Win32_System_Variant",
+  "Win32_System_Registry",
+  "Win32_Security",
+  "Win32_Globalization",
+  "Win32_Graphics_Direct2D",
+  "Win32_Graphics_Direct2D_Common",
+  "Win32_Media",
+  "Win32_Media_Audio",
+  "Win32_Media_Audio_Endpoints",
+  "Win32_Media_Multimedia",
+  "Win32_System_ProcessStatus",
+] }
+wry = "0.58.2"
+tao = "0.38.0"
+serde_json = "1.0.154"
+steamlocate = "2.1.1"
+
+[build-dependencies]
+winresource = "0.1"
+
+[dev-dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"
+strip = true
+codegen-units = 1
+
+[[bin]]
+name = "LAVENDEL"
+path = "src/main.rs"

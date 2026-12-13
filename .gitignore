@@ -1,0 +1,63 @@
+/target
+fonts/
+*.otf
+*.ttf
+*.woff2
+
+/target-*
+
+# live capture scratch (window-only shots of dev runs)
+measurements/pets3/
+
+# built executables at the project root (the release build lives in target/)
+/LAVENDEL.exe
+/NJ-Wallpaper.exe
+
+# OS and IDE junk
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vs/
+.vscode/
+*.swp
+*.swo
+*~
+*.user
+*.suo
+*.code-workspace
+
+# logs, diagnostics, crash dumps and linker leftovers
+*.log
+*.tmp
+*.temp
+*.dmp
+*.etl
+*.trace
+*.pdb
+*.ilk
+*.exp
+*.bak
+*.backup
+*.orig
+*.rej
+
+# local settings and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+*.keystore
+/config.toml
+/update-check.txt
+
+# local backups of the working tree
+/.backup-*/
+
+# local-only working files: AI context dump and the personal build helper
+/LAVENDEL_context1.md
+/BUILD_LAVANDEL.bat

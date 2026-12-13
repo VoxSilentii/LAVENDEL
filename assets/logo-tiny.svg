@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="1024" height="1024" shape-rendering="geometricPrecision">
+<!-- LAVENDEL logo for 16 px (tray, small icon). Drawn on a 16 x 16 pixel grid:
+     tile, thin stem, two leaves and four flat tiers of petals. -->
+<defs>
+  <linearGradient id="tTile" x1="0" y1="0" x2=".6" y2="1">
+    <stop offset="0" stop-color="#142138"/><stop offset="1" stop-color="#1E2F4C"/>
+  </linearGradient>
+  <linearGradient id="tPet" x1="0" y1="1" x2="0" y2="0">
+    <stop offset="0" stop-color="#855FC0"/><stop offset="1" stop-color="#D8B1F5"/>
+  </linearGradient>
+  <linearGradient id="tLeaf" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#D2ACF1"/><stop offset="1" stop-color="#9168CC"/>
+  </linearGradient>
+  <path id="tp" d="M0 0 C .52 -.48 .58 -.78 .58 -1 C .58 -1.5 .36 -1.78 0 -1.85 C -.36 -1.78 -.58 -1.5 -.58 -1 C -.58 -.78 -.52 -.48 0 0 Z"/>
+</defs>
+<rect x="1" y="1" width="14" height="14" rx="3.3" fill="url(#tTile)"/>
+<rect x="1.15" y="1.15" width="13.7" height="13.7" rx="3.15" fill="none" stroke="#FFF4FF" stroke-opacity=".18" stroke-width=".3"/>
+<path d="M8 13.75 L8 8.6" stroke="#C4BDD8" stroke-width="1" stroke-linecap="round"/>
+<path d="M7.62 13.55 L7.62 8.7" stroke="#FFFFFF" stroke-opacity=".4" stroke-width=".35" stroke-linecap="round"/>
+<path d="M8 11.5 L5.15 11.75 L5.65 12.4 L8 12.28 Z" fill="url(#tLeaf)"/>
+<path d="M8 11.35 L10.85 11.12 L10.55 11.8 L8 11.9 Z" fill="url(#tLeaf)"/>
+<g transform="translate(8 9.15)">
+  <use href="#tp" transform="rotate(-52) scale(0.8400)" fill="#6F4AA3"/>
+  <use href="#tp" transform="rotate(52) scale(0.8400)" fill="#6F4AA3"/>
+  <use href="#tp" transform="scale(1.0000)" fill="url(#tPet)"/>
+</g>
+<g transform="translate(8 7.5)">
+  <use href="#tp" transform="rotate(-52) scale(0.7980)" fill="#6F4AA3"/>
+  <use href="#tp" transform="rotate(52) scale(0.7980)" fill="#6F4AA3"/>
+  <use href="#tp" transform="scale(0.9500)" fill="url(#tPet)"/>
+</g>
+<g transform="translate(8 5.85)">
+  <use href="#tp" transform="rotate(-52) scale(0.7560)" fill="#6F4AA3"/>
+  <use href="#tp" transform="rotate(52) scale(0.7560)" fill="#6F4AA3"/>
+  <use href="#tp" transform="scale(0.9000)" fill="url(#tPet)"/>
+</g>
+<g transform="translate(8 4.2)">
+  <use href="#tp" transform="rotate(-52) scale(0.7140)" fill="#6F4AA3"/>
+  <use href="#tp" transform="rotate(52) scale(0.7140)" fill="#6F4AA3"/>
+  <use href="#tp" transform="scale(0.8500)" fill="url(#tPet)"/>
+</g>
+</svg>
