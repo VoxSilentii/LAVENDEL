@@ -61,3 +61,6 @@ Desktop.ini
 # local-only working files: AI context dump and the personal build helper
 /LAVENDEL_context1.md
 /BUILD_LAVANDEL.bat
+
+# private development notes
+/handoff.md
