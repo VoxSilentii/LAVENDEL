@@ -1,7 +1,7 @@
 [package]
 name = "nj-wallpaper"
 # The package keeps its original name for compatibility; the binary name is the user-visible LAVENDEL.exe.
-version = "0.2.9"
+version = "0.1.0"
 edition = "2021"
 authors = ["LAVENDEL contributors"]
 description = "LAVENDEL: a live wallpaper for Windows, based on NJ-Wallpaper by Nader Alzghoul (NJ-Burrito)"

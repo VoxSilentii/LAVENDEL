@@ -51,6 +51,21 @@ impl Player {
     pub fn position(&self) -> f64 {
         match self { Player::Hw(p) => p.position(), Player::Sw(_) => 0.0 }
     }
+    /// True once the player has really stopped playback. A hardware pause may be deferred until
+    /// its fade-out reaches silence, so the app must not mark the screen paused earlier.
+    pub fn is_paused(&self) -> bool {
+        match self {
+            Player::Hw(p) => p.is_paused(),
+            Player::Sw(p) => p.is_paused(),
+        }
+    }
+    /// (current, target) volume levels for the transition log; the software player has no sound.
+    pub fn volume(&self) -> Option<(f32, f32)> {
+        match self {
+            Player::Hw(p) => Some(p.volume()),
+            Player::Sw(_) => None,
+        }
+    }
     pub fn set_paused(&mut self, paused: bool, stop: bool) {
         match self {
             Player::Hw(p) => p.set_paused(paused, stop),

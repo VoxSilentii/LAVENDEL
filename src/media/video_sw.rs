@@ -152,6 +152,9 @@ impl SwPlayer {
         self.timing.set_paused(paused, Instant::now());
     }
 
+    /// The software player applies a pause immediately: it has no sound to fade.
+    pub fn is_paused(&self) -> bool { self.timing.paused }
+
     /// The next pending frame's deadline, only when it is still in the future.
     pub fn next_wake(&self) -> Option<Instant> {
         if self.timing.paused { return None; }

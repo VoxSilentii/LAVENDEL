@@ -7,7 +7,7 @@ Free and open source (MIT)</p>
 
 ## ⚡ Install
 
-LAVENDEL is built from source. There is no separate LAVENDEL release download yet.
+Download the latest `LAVENDEL.exe` from [GitHub Releases](https://github.com/VoxSilentii/LAVENDEL/releases/latest) and run it. It installs itself. To build from source instead, see below.
 
 Building it needs Rust and the Visual Studio Build Tools with the MSVC C++ workload and the Windows SDK. Running it needs 64-bit Windows, and the WebView2 Runtime for the settings window (already present on most systems).
 
@@ -100,7 +100,7 @@ cargo test                                         # unit tests
 
 ## ⚡ Установка
 
-LAVENDEL собирается из исходников. Отдельной сборки для скачивания пока нет.
+Скачайте последнюю сборку `LAVENDEL.exe` на [GitHub Releases](https://github.com/VoxSilentii/LAVENDEL/releases/latest) и запустите её. Приложение установится само. Сборка из исходников описана ниже.
 
 Для сборки нужны Rust и Visual Studio Build Tools с рабочей нагрузкой C++ (MSVC) и Windows SDK. Для запуска — 64-битная Windows и WebView2 Runtime для окна настроек (обычно уже установлен).
 

@@ -65,8 +65,9 @@ fn scan_exclusion(class: WindowClass, fg: HWND) -> Option<HWND> {
     class.fullscreen().then_some(fg)
 }
 
-/// A full coverage must persist this long before it pauses; a visible gap this long before it resumes.
-/// The probe itself runs about once a second, so these are the minimum confirmation times.
+/// A full coverage must persist this long before it pauses; a visible gap this long before it
+/// resumes. The loop wakes at the pending deadline, so these are the real confirmation delays,
+/// not just the minimum of a one-second poll.
 const COVER_DELAY: Duration = Duration::from_millis(200);
 const REVEAL_DELAY: Duration = Duration::from_millis(150);
 
@@ -81,13 +82,11 @@ struct CoverState {
 }
 
 impl CoverState {
-    /// When a pending covered -> open transition may be confirmed. Covering is deliberately not
-    /// scheduled early: the ordinary probe cadence keeps the pause timing unchanged.
-    fn reveal_deadline(&self) -> Option<Instant> {
-        match self.pending {
-            Some((false, since)) => Some(since + REVEAL_DELAY),
-            _ => None,
-        }
+    /// When a pending transition may be confirmed. Both directions are scheduled: a cover is
+    /// confirmed 200 ms after the first scan that saw it, instead of waiting for the next
+    /// one-second probe, which used to add up to a second of latency.
+    fn pending_deadline(&self) -> Option<Instant> {
+        self.pending.map(|(target, since)| since + if target { COVER_DELAY } else { REVEAL_DELAY })
     }
 }
 
@@ -139,10 +138,13 @@ impl CoveredStabilizer {
         out
     }
 
-    /// The earliest moment a pending covered -> open transition can be confirmed across all
-    /// monitored screens. `None` when no reveal is waiting.
-    fn next_reveal(&self) -> Option<Instant> {
-        self.states.iter().filter_map(|(_, s)| s.reveal_deadline()).min()
+    /// The earliest moment a pending transition can be confirmed across all monitored screens.
+    /// `None` when nothing is waiting. A move/size interaction only holds back the reveal.
+    fn next_deadline(&self, hold_reveal: bool) -> Option<Instant> {
+        self.states.iter().filter_map(|(_, s)| match s.pending {
+            Some((false, _)) if hold_reveal => None,
+            _ => s.pending_deadline(),
+        }).min()
     }
 
     /// Drop every monitor's debounce: a disabled Covered rule must leave no stale state behind.
@@ -150,10 +152,11 @@ impl CoveredStabilizer {
 }
 
 /// The next early confirmation to wake for, or `None` when the ordinary probe is enough.
-/// While a move/size interaction is active the reveal cannot be confirmed anyway, so scheduling
-/// a wake at its already-elapsed deadline would only cause pointless re-scans.
+/// A cover is confirmed after `COVER_DELAY`, a reveal after `REVEAL_DELAY`, without waiting for
+/// the next one-second scan. While a move/size interaction is active the reveal cannot be
+/// confirmed anyway, so that direction is not scheduled.
 fn early_check(covered: &CoveredStabilizer, hold_reveal: bool) -> Option<Instant> {
-    if hold_reveal { None } else { covered.next_reveal() }
+    covered.next_deadline(hold_reveal)
 }
 
 /// True while the user is moving or sizing a window: the system's move/size loop belongs to the
@@ -222,16 +225,55 @@ unsafe fn client_screen_rect(h: HWND) -> Option<RECT> {
     Some(RECT { left: origin.x, top: origin.y, right: origin.x + client.right, bottom: origin.y + client.bottom })
 }
 
+/// How long another app's sound must persist before the Audio rule acts. A notification beep or a
+/// single click is not "music or a video playing somewhere else", and acting on one would mute the
+/// wallpaper for the hold below on every short sound.
+const AUDIO_ONSET: Duration = Duration::from_secs(2);
+/// How long the Audio rule stays active after the last audible sample, so the gap between two
+/// tracks does not resume the wallpaper and mute it again a second later.
+const AUDIO_HOLD: Duration = Duration::from_secs(3);
+
+/// Debounce for the Audio rule: an onset delay and a release hold over the per-second scan.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct AudioGate {
+    /// First audible sample of the current run; kept across gaps shorter than `AUDIO_HOLD`.
+    since: Option<Instant>,
+    /// The rule turns off at this instant unless another audible sample arrives.
+    until: Option<Instant>,
+    /// What the rules see now.
+    on: bool,
+}
+
+impl AudioGate {
+    /// `loud`: `Some` from a completed scan, `None` when the scan itself failed. A failed scan is
+    /// not silence: it keeps the last decision until the hold runs out, so a transient COM error
+    /// cannot unmute the wallpaper and mute it again a second later. A scan that stays broken
+    /// past the hold fails open to Keep rather than muting for ever.
+    fn observe(&mut self, loud: Option<bool>, now: Instant) -> bool {
+        if loud == Some(true) {
+            let since = *self.since.get_or_insert(now);
+            self.until = Some(now + AUDIO_HOLD);
+            if !self.on && now.saturating_duration_since(since) >= AUDIO_ONSET { self.on = true; }
+        } else if self.until.is_none_or(|t| now >= t) {
+            self.since = None;
+            self.on = false;
+        }
+        self.on
+    }
+
+    /// A rule that no longer looks at other apps' sound must leave no stale onset behind.
+    fn reset(&mut self) { *self = AudioGate::default(); }
+}
+
 /// Reads the system. Holds the audio-session manager (re-fetched now and then so a new default
-/// output is followed), a short hold so the gap between two tracks does not flap the rule, and
-/// the per-monitor Covered debounce.
-pub struct Probe { mgr: Option<IAudioSessionManager2>, mgr_age: u32, hold_until: Option<Instant>, covered: CoveredStabilizer, next_check: Option<Instant>, fake: Vec<String>, diag_raw: Vec<String> }
+/// output is followed), the Audio onset/hold debounce, and the per-monitor Covered debounce.
+pub struct Probe { mgr: Option<IAudioSessionManager2>, mgr_age: u32, cap: Option<IAudioSessionManager2>, cap_age: u32, audio: AudioGate, audio_warned: bool, covered: CoveredStabilizer, next_check: Option<Instant>, fake: Vec<String>, diag_raw: Vec<String> }
 
 impl Probe {
     pub fn new() -> Probe {
         // dev only: NJW_FAKE=battery,saver,locked,remote,audio forces what a laptop on battery or a locked session would report
         let fake = if crate::install::dev() { std::env::var("NJW_FAKE").unwrap_or_default().split(',').map(str::to_string).collect() } else { vec![] };
-        Probe { mgr: None, mgr_age: 0, hold_until: None, covered: CoveredStabilizer::default(), next_check: None, fake, diag_raw: Vec::new() }
+        Probe { mgr: None, mgr_age: 0, cap: None, cap_age: 0, audio: AudioGate::default(), audio_warned: false, covered: CoveredStabilizer::default(), next_check: None, fake, diag_raw: Vec::new() }
     }
 
     /// When the loop should run the next probe earlier than the ordinary one-second tick, because a
@@ -249,7 +291,13 @@ impl Probe {
             let mut ps = SYSTEM_POWER_STATUS::default();
             if GetSystemPowerStatus(&mut ps).is_ok() { s.on_battery = ps.ACLineStatus == 0; s.saver = ps.SystemStatusFlag == 1; }
             s.remote = GetSystemMetrics(SM_REMOTESESSION) != 0;
-            if listen { s.audio = self.audio_elsewhere(&cfg.audio.ignore); }
+            if listen {
+                let now = Instant::now();
+                let loud = self.audio_elsewhere(&cfg.audio.ignore);
+                s.audio = self.audio.observe(loud, now);
+            } else {
+                self.audio.reset();
+            }
             let fg = GetForegroundWindow();
             // The Windows screenshot overlay is a fullscreen window of a known tool, not a reason to pause.
             if !(fg.0.is_null() || is_desktop(fg) || is_own(fg) || is_snipping_tool(fg)) {
@@ -305,16 +353,72 @@ impl Probe {
         s
     }
 
-    /// An active session of another process, not the system sounds, that is making sound (peak > 0).
-    /// Read-only: nothing here changes any app's volume or session.
-    fn audio_elsewhere(&mut self, ignore: &[String]) -> bool {
-        let now = Instant::now();
-        let loud = unsafe { self.loud_session(ignore) }.unwrap_or(false);
-        if loud { self.hold_until = Some(now + Duration::from_secs(3)); }
-        loud || self.hold_until.is_some_and(|t| now < t)
+    /// `Some(loud)` from a completed scan, `None` when the scan itself failed (unknown is not
+    /// silence: the gate keeps the last decision until its hold runs out).
+    fn audio_elsewhere(&mut self, ignore: &[String]) -> Option<bool> {
+        match unsafe { self.loud_session(ignore) } {
+            Ok((loud, skipped)) => {
+                if skipped > 0 {
+                    self.warn_audio(format!("audio session scan skipped {skipped} unreadable session(s); the rest were used"));
+                } else if self.audio_warned {
+                    self.audio_warned = false;
+                    crate::app::log("audio session scan recovered");
+                }
+                Some(loud)
+            }
+            Err(e) => {
+                self.warn_audio(format!("audio session scan failed: {e}"));
+                None
+            }
+        }
     }
 
-    unsafe fn loud_session(&mut self, ignore: &[String]) -> windows::core::Result<bool> {
+    /// Log a persistent scan problem once, not once per probe: the probe runs about every second.
+    fn warn_audio(&mut self, msg: String) {
+        if !self.audio_warned {
+            self.audio_warned = true;
+            crate::app::log(&msg);
+        }
+    }
+
+    /// Executables that currently hold an active microphone capture stream. A process recording
+    /// from the microphone is in a voice call, and its output is conversation, not media: it must
+    /// not mute the wallpaper. Empty on any failure, so an unreadable capture side changes nothing.
+    unsafe fn voice_exes(&mut self) -> Vec<String> {
+        if self.cap.is_none() || self.cap_age >= 30 {
+            let en: IMMDeviceEnumerator = match CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) {
+                Ok(en) => en,
+                Err(_) => return Vec::new(),
+            };
+            let dev = en.GetDefaultAudioEndpoint(eCapture, eCommunications)
+                .or_else(|_| en.GetDefaultAudioEndpoint(eCapture, eConsole));
+            let Ok(dev) = dev else { return Vec::new() };
+            let Ok(mgr) = dev.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None) else { return Vec::new() };
+            self.cap = Some(mgr);
+            self.cap_age = 0;
+        }
+        self.cap_age += 1;
+        let Some(mgr) = self.cap.as_ref() else { return Vec::new() };
+        let Ok(list) = mgr.GetSessionEnumerator() else { return Vec::new() };
+        let Ok(count) = list.GetCount() else { return Vec::new() };
+        let mut out = Vec::new();
+        for i in 0..count {
+            let Ok(c) = list.GetSession(i) else { continue };
+            let Ok(state) = c.GetState() else { continue };
+            if state != AudioSessionStateActive { continue; }
+            let Ok(c2) = c.cast::<IAudioSessionControl2>() else { continue };
+            if c2.IsSystemSoundsSession() == S_OK { continue; }
+            let Ok(pid) = c2.GetProcessId() else { continue };
+            if pid == 0 { continue; }
+            if let Some(exe) = exe_of(pid) { if !exe.is_empty() && !out.contains(&exe) { out.push(exe); } }
+        }
+        out
+    }
+
+    /// One scan of the default output, read-only. `skipped` counts sessions that could not be read:
+    /// a single broken session must not hide every other one, which is what one `?` on the first
+    /// `GetState` would do. An error here means the endpoint or its manager could not be opened.
+    unsafe fn loud_session(&mut self, ignore: &[String]) -> windows::core::Result<(bool, u32)> {
         if self.mgr.is_none() || self.mgr_age >= 30 {
             let en: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
             self.mgr = Some(en.GetDefaultAudioEndpoint(eRender, eMultimedia)?.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None)?);
@@ -323,17 +427,25 @@ impl Probe {
         self.mgr_age += 1;
         let list = self.mgr.as_ref().unwrap().GetSessionEnumerator()?;
         let me = GetCurrentProcessId();
+        let voice = self.voice_exes();
+        let mut skipped = 0u32;
         for i in 0..list.GetCount()? {
-            let c = list.GetSession(i)?;
-            if c.GetState()? != AudioSessionStateActive { continue; }
-            let c2: IAudioSessionControl2 = c.cast()?;
-            if c2.IsSystemSoundsSession() == S_OK || c2.GetProcessId()? == me { continue; }
-            if c.cast::<IAudioMeterInformation>()?.GetPeakValue()? <= 0.001 { continue; }
+            let Ok(c) = list.GetSession(i) else { skipped += 1; continue; };
+            let Ok(state) = c.GetState() else { skipped += 1; continue; };
+            if state != AudioSessionStateActive { continue; }
+            let Ok(c2) = c.cast::<IAudioSessionControl2>() else { skipped += 1; continue; };
+            if c2.IsSystemSoundsSession() == S_OK { continue; }
+            let Ok(pid) = c2.GetProcessId() else { skipped += 1; continue; };
+            if pid == me { continue; }
+            let Ok(meter) = c.cast::<IAudioMeterInformation>() else { skipped += 1; continue; };
+            let Ok(peak) = meter.GetPeakValue() else { skipped += 1; continue; };
+            if peak <= 0.001 { continue; }
             // loud: only now look up whose it is (another copy of this program, or a processor that echoes everything, is not "another app")
-            let exe = exe_of(c2.GetProcessId()?).unwrap_or_default();
-            if !is_ours(&exe) && !ignore.iter().any(|i| exe.contains(&i.to_lowercase())) { return Ok(true); }
+            let exe = exe_of(pid).unwrap_or_default();
+            if voice_call_exe(&exe, &voice) { continue; }
+            if !is_ours(&exe) && !ignore.iter().any(|i| exe.contains(&i.to_lowercase())) { return Ok((true, skipped)); }
         }
-        Ok(false)
+        Ok((false, skipped))
     }
 }
 
@@ -380,6 +492,12 @@ pub(crate) fn exe_of(pid: u32) -> Option<String> {
 /// Any copy of this program (the wallpaper, its settings window, an installed copy).
 fn is_ours(exe: &str) -> bool { exe.ends_with("\\lavendel.exe") || exe.ends_with("\\nj-wallpaper.exe") }
 
+/// Whether a render session belongs to an executable that is using the microphone right now. Such
+/// a process is in a voice call: its output is conversation, not media, and must not mute the
+/// wallpaper. Matching by executable also covers multi-process apps (Discord, browsers), where the
+/// process that records is not the one that renders.
+fn voice_call_exe(exe: &str, voice: &[String]) -> bool { !exe.is_empty() && voice.iter().any(|v| v == exe) }
+
 /// A window of this program (its tray menu or the settings window): not "another app".
 pub(crate) fn is_own(h: HWND) -> bool {
     let mut pid = 0u32;
@@ -410,6 +528,15 @@ mod tests {
         assert!(!is_ours(r"c:\program files\spotify\spotify.exe") && !is_ours(""));
         let ig = crate::config::AudioCfg::default().ignore;
         assert!(ig.iter().any(|i| r"c:\program files\fxsound\fxsound.exe".contains(i.as_str())));
+    }
+
+    #[test]
+    fn a_process_using_the_microphone_is_a_call_not_media() {
+        let voice = vec![r"c:\users\a\appdata\local\discord\app-1.0\discord.exe".to_string()];
+        assert!(voice_call_exe(r"c:\users\a\appdata\local\discord\app-1.0\discord.exe", &voice));
+        assert!(!voice_call_exe(r"c:\program files\google\chrome\chrome.exe", &voice), "another app still counts");
+        assert!(!voice_call_exe("", &voice), "an unknown executable is never assumed to be a call");
+        assert!(!voice_call_exe(r"c:\users\a\appdata\local\discord\app-1.0\discord.exe", &[]), "no microphone, no exemption");
     }
 
     #[test]
@@ -722,7 +849,7 @@ mod tests {
     fn a_pending_reveal_has_a_deadline_at_the_reveal_delay() {
         let t0 = Instant::now();
         let s = CoverState { covered: true, pending: Some((false, t0)) };
-        assert_eq!(s.reveal_deadline(), Some(t0 + REVEAL_DELAY));
+        assert_eq!(s.pending_deadline(), Some(t0 + REVEAL_DELAY));
         assert_eq!(REVEAL_DELAY, Duration::from_millis(150));
     }
 
@@ -743,7 +870,7 @@ mod tests {
                 ("B".into(), CoverState { covered: true, pending: Some((false, t0 + Duration::from_millis(20))) }),
             ],
         };
-        assert_eq!(st.next_reveal(), Some(t0 + Duration::from_millis(20) + REVEAL_DELAY));
+        assert_eq!(st.next_deadline(false), Some(t0 + Duration::from_millis(20) + REVEAL_DELAY));
     }
 
     #[test]
@@ -751,18 +878,19 @@ mod tests {
         let t0 = Instant::now();
         let mut s = CoverState { covered: true, pending: None };
         settle(&mut s, false, t0, false);
-        assert!(s.reveal_deadline().is_some());
+        assert!(s.pending_deadline().is_some());
         settle(&mut s, true, t0 + Duration::from_millis(10), false);
-        assert_eq!(s.reveal_deadline(), None, "the gap disappeared before confirming");
+        assert_eq!(s.pending_deadline(), None, "the gap disappeared before confirming");
     }
 
     #[test]
-    fn a_pending_cover_never_gets_an_early_deadline() {
+    fn a_pending_cover_gets_an_early_deadline_too() {
         let t0 = Instant::now();
         let s = CoverState { covered: false, pending: Some((true, t0)) };
-        assert_eq!(s.reveal_deadline(), None);
+        assert_eq!(s.pending_deadline(), Some(t0 + COVER_DELAY));
         let st = CoveredStabilizer { states: vec![("A".into(), s)] };
-        assert_eq!(st.next_reveal(), None);
+        assert_eq!(st.next_deadline(false), Some(t0 + COVER_DELAY));
+        assert_eq!(st.next_deadline(true), Some(t0 + COVER_DELAY), "a move never blocks a cover");
     }
 
     #[test]
@@ -778,5 +906,90 @@ mod tests {
         let mut c = Config::default();
         c.paused = true;
         assert_eq!(decide("A", &only_audio, &c), (Act::Pause, Some(Reason::Manual)));
+    }
+
+    #[test]
+    fn a_single_short_sound_does_not_mute() {
+        let t0 = Instant::now();
+        let mut g = AudioGate::default();
+        assert!(!g.observe(Some(true), t0), "one sample is not sustained sound");
+        assert!(!g.observe(Some(false), t0 + Duration::from_secs(1)));
+        assert!(!g.observe(Some(false), t0 + Duration::from_secs(3)), "the hold ends");
+        assert!(!g.observe(Some(true), t0 + Duration::from_secs(5)), "a later blip starts a fresh onset");
+    }
+
+    #[test]
+    fn sustained_sound_mutes_after_the_onset_and_holds_for_three_seconds() {
+        let t0 = Instant::now();
+        let mut g = AudioGate::default();
+        assert!(!g.observe(Some(true), t0));
+        assert!(!g.observe(Some(true), t0 + Duration::from_secs(1)), "the onset is two seconds");
+        assert!(g.observe(Some(true), t0 + Duration::from_secs(2)));
+        assert!(g.observe(Some(false), t0 + Duration::from_secs(3)), "the hold keeps the rule on");
+        assert!(g.observe(Some(false), t0 + Duration::from_secs(4)), "just before the hold ends");
+        assert!(!g.observe(Some(false), t0 + Duration::from_secs(5)), "three seconds after the last sound");
+    }
+
+    #[test]
+    fn a_failed_scan_is_not_silence() {
+        let t0 = Instant::now();
+        let mut g = AudioGate::default();
+        g.observe(Some(true), t0);
+        assert!(g.observe(Some(true), t0 + Duration::from_secs(2)));
+        assert!(g.observe(None, t0 + Duration::from_secs(3)), "a transient error keeps the decision");
+        assert!(g.observe(None, t0 + Duration::from_secs(4)), "still inside the hold");
+        assert!(!g.observe(None, t0 + Duration::from_secs(5)), "a scan broken past the hold fails open to Keep");
+    }
+
+    #[test]
+    fn a_repeating_blip_never_reaches_the_onset() {
+        let t0 = Instant::now();
+        let sec = Duration::from_secs(1);
+        let mut g = AudioGate::default();
+        for n in 0..8u32 {
+            let t = t0 + sec * (n * 4);
+            assert!(!g.observe(Some(true), t), "blip {n} must not mute");
+            assert!(!g.observe(Some(false), t + sec));
+            assert!(!g.observe(Some(false), t + sec * 2));
+            assert!(!g.observe(Some(false), t + sec * 3), "the hold expires before the next blip");
+        }
+    }
+
+    #[test]
+    fn a_rule_that_stops_listening_drops_its_onset() {
+        let t0 = Instant::now();
+        let mut g = AudioGate::default();
+        g.observe(Some(true), t0);
+        assert!(g.observe(Some(true), t0 + Duration::from_secs(2)));
+        g.reset();
+        assert_eq!(g, AudioGate::default(), "no stale on state when the rule is re-enabled");
+    }
+
+    #[test]
+    fn music_from_another_app_mutes_and_releases_the_wallpaper() {
+        let c = with(|a| a.audio = Act::Mute);
+        let loud = SysState { audio: true, ..st() };
+        assert_eq!(decide("A", &loud, &c), (Act::Mute, Some(Reason::Audio)));
+        assert_eq!(decide("A", &loud, &c), (Act::Mute, Some(Reason::Audio)), "the same state changes nothing");
+        assert_eq!(decide("A", &st(), &c), (Act::Keep, None), "silence restores the wallpaper");
+    }
+
+    #[test]
+    fn a_covered_screen_pauses_and_resumes() {
+        let c = with(|a| a.covered = Act::Pause);
+        let covered = SysState { covered: vec!["A".into()], ..st() };
+        assert_eq!(decide("A", &covered, &c), (Act::Pause, Some(Reason::Covered)));
+        assert_eq!(decide("A", &covered, &c), (Act::Pause, Some(Reason::Covered)), "no change on repeat");
+        assert_eq!(decide("A", &st(), &c), (Act::Keep, None));
+    }
+
+    #[test]
+    fn a_pending_cover_is_confirmed_at_its_deadline_not_at_the_next_poll() {
+        let t0 = Instant::now();
+        let mut s = CoverState::default();
+        assert!(!settle(&mut s, true, t0, false));
+        assert_eq!(s.pending_deadline(), Some(t0 + COVER_DELAY));
+        assert!(settle(&mut s, true, t0 + COVER_DELAY, false));
+        assert_eq!(s.pending_deadline(), None, "nothing left to wake for");
     }
 }

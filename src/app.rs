@@ -1068,6 +1068,10 @@ mod looks_tests {
 /// tick before it ever reads one; both leave the new surface blank.
 fn pause_held(priming: bool, want_pause: bool) -> bool { priming && want_pause }
 
+/// A screen is marked paused only once the requested pause has really been applied. A hardware
+/// pause may wait for the fade-out to reach silence, and the screen must keep ticking until then.
+fn pause_confirmed(requested: bool, engine_paused: bool) -> bool { !requested || engine_paused }
+
 /// The `set_paused` arguments for the state a screen had while priming. `None` means the video
 /// must keep playing.
 fn pause_when_primed(act: Act) -> Option<(bool, bool)> {
@@ -2462,14 +2466,27 @@ impl App {
             let p = act >= Act::Pause;
             let apply = !pause_held(s.priming.is_some(), p);
             let was_paused = s.paused;
+            let mut engine_paused = true;
             if let Some(Content::Video(v)) = &mut s.content {
                 v.set_volume(if act >= Act::Mute { 0.0 } else { self.cfg.volume_for(&s.mon.id) });
                 if apply && (p != s.paused || act != s.act) { v.set_paused(p, act == Act::Stop); }
+                // A hardware pause may wait for the fade-out to reach silence.
+                engine_paused = v.is_paused();
             }
             if act != s.act {
+                let vols = match &s.content {
+                    Some(Content::Video(v)) => match v.volume() {
+                        Some((cur, tgt)) => format!(
+                            " volume {cur:.2} -> {tgt:.2} over {} ms",
+                            media::video_hw::fade_ms(cur, tgt)
+                        ),
+                        None => String::new(),
+                    },
+                    _ => String::new(),
+                };
                 log(&format!(
-                    "{}: {:?} -> {:?} ({:?})",
-                    s.mon.id, s.act, act, why
+                    "{}: {:?} -> {:?} ({:?}){}",
+                    s.mon.id, s.act, act, why, vols
                 ));
             }
             s.act = act;
@@ -2481,8 +2498,12 @@ impl App {
                 if let Some(line) = finish_pace(s, "paused") { log(&line); }
             }
             if apply && p != s.paused {
-                s.paused = p;
-                s.idle_retry = 0;
+                if pause_confirmed(p, engine_paused) {
+                    s.paused = p;
+                    s.idle_retry = 0;
+                }
+                // Either way the loop must run now: to apply a resume, or to keep the fade-out
+                // ticking until the engine pauses itself (pause_confirmed is false).
                 self.wake_now = true;
             }
             // Resume immediately; a paused HW screen must not wait for its old deadline and its
@@ -2883,6 +2904,13 @@ impl App {
                     HandoffOutcome::DeviceLost => device_lost = true,
                 }
                 continue;
+            }
+            // A deferred pause is applied inside the player when its fade-out reaches silence.
+            // Stop ticking as soon as that happened instead of waiting for the next probe.
+            if !s.paused && s.act >= Act::Pause {
+                if let Some(Content::Video(v)) = &s.content {
+                    if v.is_paused() { s.paused = true; }
+                }
             }
             if s.paused && !priming && !s.still_retry { continue; }
             // A player that never produces a frame must not keep priming (and, for SW, the
@@ -3448,6 +3476,9 @@ pub fn run() -> Result<()> {
         let mut idle_retry = 0u32;
 
         let (mut next_frame, mut next_cfg, mut next_probe, mut next_attach) = (Instant::now(), Instant::now(), Instant::now(), Instant::now());
+        // Foreground changes are what usually start Covered/Fullscreen/Focus; a comparison here
+        // lets the loop react at once instead of waiting for the one-second probe.
+        let mut last_fg = GetForegroundWindow();
         // A display/DPI burst collapses into one check at this deadline. Until it fires, events
         // are only counted; the check re-reads the live monitor set when it runs.
         let mut next_display_check: Option<Instant> = None;
@@ -3584,6 +3615,14 @@ pub fn run() -> Result<()> {
             } else if app.tray_shown {
                 tray_retry_at = None;
                 tray_attempt = 0;
+            }
+            // A new foreground window is the usual start of a Covered/Fullscreen/Focus change.
+            // Probe immediately; the existing debounce still decides when the change is certain.
+            let fg = GetForegroundWindow();
+            if fg != last_fg {
+                last_fg = fg;
+                next_probe = now + Duration::from_secs(1);
+                app.probe_pause();
             }
             if probe_due(now, next_probe, app.probe.next_check()) {
                 // TEMPORARY startup diagnostics: fallback flush if no frame has appeared for 10 s.
@@ -4163,6 +4202,13 @@ mod tests {
         assert_eq!(pause_when_primed(Act::Mute), None);
         assert_eq!(pause_when_primed(Act::Pause), Some((true, false)));
         assert_eq!(pause_when_primed(Act::Stop), Some((true, true)));
+    }
+
+    #[test]
+    fn a_deferred_pause_keeps_the_screen_running_until_the_engine_stops() {
+        assert!(!pause_confirmed(true, false), "the fade-out is still running: keep ticking");
+        assert!(pause_confirmed(true, true), "the engine is paused: the screen may stop");
+        assert!(pause_confirmed(false, false), "a resume is never deferred");
     }
 
     #[test]

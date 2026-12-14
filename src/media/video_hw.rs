@@ -200,7 +200,23 @@ const AUX_MISS_MAX: u32 = 90;
 
 /// A blurred background is the frame drawn this much smaller and scaled back up.
 const BLUR_DOWN: i32 = 24;
-const FADE: Duration = Duration::from_millis(300);
+/// Fade used when the rules silence a playing video (Keep -> Mute, Keep -> Pause).
+const FADE_OUT: Duration = Duration::from_millis(250);
+/// Fade used when sound comes back (Mute/Pause -> Keep). Slightly longer, so a resume never clicks.
+const FADE_IN: Duration = Duration::from_millis(350);
+
+/// Silencing is quicker than restoring.
+fn fade_time(from: f32, to: f32) -> Duration { if to < from { FADE_OUT } else { FADE_IN } }
+
+/// The ramp length for (from, to), for the frame loop's single transition line.
+pub fn fade_ms(from: f32, to: f32) -> u128 { fade_time(from, to).as_millis() }
+
+/// One ramp sample: the level at `elapsed` and whether it has reached its target.
+fn ramp_at(from: f32, to: f32, elapsed: Duration) -> (f32, bool) {
+    let total = fade_time(from, to).as_secs_f32();
+    let k = (elapsed.as_secs_f32() / total).min(1.0);
+    (if k >= 1.0 { to } else { from + (to - from) * k }, k >= 1.0)
+}
 /// A failed resume is retried at most once per this interval: the frame loop's 4 ms retry must
 /// not hammer a decoder/GPU that is still busy.
 const RESUME_RETRY: Duration = Duration::from_secs(1);
@@ -257,6 +273,8 @@ pub struct HwPlayer {
     created_ms: u64,
     /// Current volume, the one it is fading to, and where and when the fade began.
     vol: f32, tgt: f32, from: f32, t0: Instant,
+    /// Set when a pause must wait for the fade-out to reach silence; `fade()` then pauses the engine.
+    pause_after_fade: bool,
     /// TEMPORARY startup diagnostics: the first successful `OnVideoStreamTick` and the first
     /// successful `TransferVideoFrame`, logged once each to separate decode from presentation.
     first_tick: bool, first_transfer: bool,
@@ -295,6 +313,23 @@ fn div_round(a: u128, b: u128) -> u128 { (a + b / 2) / b }
 /// A Media Engine created but not yet configured. The staged startup keeps it between two
 /// message-pump passes instead of holding the UI thread through the whole creation.
 pub struct Engine { eng: IMFMediaEngine, signals: Arc<Signals> }
+
+/// The largest edge an H.264 hardware decoder (NVDEC included) accepts. A larger source is decoded
+/// in software; this constant only decides which Media Foundation decode mode to ask for.
+const HW_EDGE_MAX: u32 = 4096;
+
+/// The source's coded frame size from its container metadata, without decoding a frame. `None`
+/// when the probe fails, which keeps the existing low-latency path unchanged.
+fn native_frame_size(path: &Path) -> Option<(u32, u32)> {
+    unsafe {
+        let url = HSTRING::from(path.as_os_str().to_string_lossy().as_ref());
+        let reader = MFCreateSourceReaderFromURL(&url, None).ok()?;
+        let mt = reader.GetNativeMediaType(MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32, 0).ok()?;
+        let packed = mt.GetUINT64(&MF_MT_FRAME_SIZE).ok()?;
+        let (w, h) = ((packed >> 32) as u32, packed as u32);
+        (w > 0 && h > 0).then_some((w, h))
+    }
+}
 
 /// The engine-construction half of `start`: attributes, class factory and `CreateInstance`.
 /// This is the cold call that loads mfmediaengine.dll. It stays on the UI/MTA thread; nothing
@@ -358,9 +393,17 @@ fn configure(eng: &IMFMediaEngine, path: &Path, pos: f64, vol: f32, reuse: Optio
         let ex: IMFMediaEngineEx = eng.cast()?;
         crate::bootdiag::mark_span("video engine: cast to IMFMediaEngineEx", ex_at);
         // Real time mode applies to the next load: it keeps the frame pull near the display rate
-        // instead of dropping to the engine's slow fallback. Optional: if it fails, load normally.
+        // instead of dropping to the engine's slow fallback, and keeps the decoded-frame queue
+        // small. A source above the hardware decoder's limits is decoded in software, where that
+        // queue is the only thing that hides the periodic IDR decode cost, so such a source is
+        // loaded in the normal buffered mode instead. Everything the hardware can decode keeps
+        // the old low-latency path and its small memory footprint.
         let realtime_at = std::time::Instant::now();
-        if let Err(e) = ex.SetRealTimeMode(windows::Win32::Foundation::TRUE) {
+        let size = native_frame_size(path);
+        if size.is_some_and(|(w, h)| w > HW_EDGE_MAX || h > HW_EDGE_MAX) {
+            let (w, h) = size.unwrap();
+            crate::app::log(&format!("media: {w}x{h} above the hardware decoder limit, using buffered decode"));
+        } else if let Err(e) = ex.SetRealTimeMode(windows::Win32::Foundation::TRUE) {
             crate::app::log(&format!("real time mode unavailable: {e}"));
         }
         crate::bootdiag::mark_span("video engine: SetRealTimeMode", realtime_at);
@@ -398,7 +441,7 @@ pub fn finish(engine: Engine, mgr: IMFDXGIDeviceManager, path: &Path, pos: f64, 
     Ok(HwPlayer {
         eng: Some(engine.eng), cache: Some(cache), mgr, path: path.to_path_buf(), pos, paused: false, retry_at: None,
         signals: engine.signals, created_ms: crate::bootdiag::ms() as u64,
-        vol, tgt: vol, from: vol, t0: Instant::now(), aux: None, aux_failed: false, aux_miss: 0,
+        vol, tgt: vol, from: vol, t0: Instant::now(), pause_after_fade: false, aux: None, aux_failed: false, aux_miss: 0,
         first_tick: false, first_transfer: false, last_cost: TickCost::default(),
     })
 }
@@ -568,31 +611,103 @@ impl HwPlayer {
         Ok(true)
     }
 
-    /// Fade to `v` (0..1) over 300 ms. A released (paused, stopped) video applies `v` at once; a
-    /// kept-but-paused engine fades as soon as playback resumes.
+    /// Fade to `v` (0..1): 250 ms when silencing, 350 ms when restoring. A change made while a
+    /// ramp is running starts a new one from the level reached so far, so a reversal never jumps.
+    /// A released (paused, stopped) video applies `v` at once; a kept-but-paused engine fades as
+    /// soon as playback resumes.
     pub fn set_volume(&mut self, v: f32) {
+        let v = v.clamp(0.0, 1.0);
         if v == self.tgt { return; }
-        (self.from, self.tgt, self.t0) = (self.vol, v, Instant::now());
+        let old = self.tgt;
+        let was = self.vol;
+        let interrupted = (self.vol - self.tgt).abs() > 0.001;
+        (self.from, self.tgt, self.t0) = (was, v, Instant::now());
         if self.eng.is_none() { self.vol = v; }
+        if interrupted {
+            crate::app::log(&format!(
+                "audio ramp replaced at {was:.2}: {old:.2} -> {v:.2} over {} ms",
+                fade_time(was, v).as_millis()
+            ));
+        }
     }
 
-    /// Called every frame while the video plays, so the fade needs no timer of its own.
+    /// (current, target) levels, for the frame loop's single transition line.
+    pub fn volume(&self) -> (f32, f32) { (self.vol, self.tgt) }
+
+    /// True once the engine has actually been paused (immediately, or after a fade-out).
+    pub fn is_paused(&self) -> bool { self.paused }
+
+    /// Called every frame while the video plays, so the fade needs no timer of its own. A pause
+    /// requested by the rules is applied here, once the level reaches zero.
     fn fade(&mut self) {
-        if self.vol == self.tgt { return; }
-        let k = (self.t0.elapsed().as_secs_f32() / FADE.as_secs_f32()).min(1.0);
-        self.vol = if k >= 1.0 { self.tgt } else { self.from + (self.tgt - self.from) * k };
-        if let Some(e) = &self.eng { unsafe { let _ = e.SetVolume(self.vol as f64); let _ = e.SetMuted(self.vol <= 0.0); } }
+        if self.vol != self.tgt {
+            let (v, done) = ramp_at(self.from, self.tgt, self.t0.elapsed());
+            self.vol = v;
+            if let Some(e) = &self.eng { unsafe { let _ = e.SetVolume(v as f64); let _ = e.SetMuted(v <= 0.0); } }
+            if !done { return; }
+        }
+        if self.pause_after_fade { self.pause_after_ramp(); }
+    }
+
+    /// Finish a deferred pause at silence. The engine and its decoder stay alive, exactly like a
+    /// direct `Pause`, so a resume is a `Play()` with no source reopen or re-decode.
+    fn pause_after_ramp(&mut self) {
+        self.pause_after_fade = false;
+        let Some(eng) = self.eng.clone() else { self.paused = true; return };
+        unsafe {
+            self.pos = eng.GetCurrentTime();
+            if eng.Pause().is_ok() {
+                self.paused = true;
+                self.retry_at = None;
+                self.aux = None;
+                self.aux_miss = 0;
+                crate::app::log(&format!(
+                    "video paused at {:.1} s (engine kept, after {} ms fade-out)",
+                    self.pos,
+                    FADE_OUT.as_millis()
+                ));
+            } else {
+                // The engine refused to pause: fall back to releasing it.
+                let _ = eng.Shutdown();
+                self.eng = None;
+                self.vol = self.tgt;
+                self.paused = true;
+                self.retry_at = None;
+                self.aux = None;
+                self.aux_miss = 0;
+                crate::app::log(&format!(
+                    "video paused at {:.1} s (engine released after Pause failed)",
+                    self.pos
+                ));
+            }
+        }
     }
 
     /// `stop` (only meaningful with `paused`): the next resume starts from the beginning.
     ///
-    /// An ordinary pause only calls `Pause()`: the engine, its decoder and its decoded position
-    /// stay alive, so a resume is a `Play()` instead of a fresh source open + seek + decode. That
-    /// removes the repeated cold-start stutter after a transient Covered. A Stop, or a pause the
-    /// engine cannot honour, keeps the old release path (`Shutdown`, `eng = None`); resuming such
-    /// a player starts the engine again from the saved position.
+    /// An ordinary pause first fades the sound out and only then pauses the engine: a direct
+    /// `Pause()` would cut the last samples off at full level. The pause itself is applied by
+    /// `fade()` from the frame loop, so the UI thread never sleeps. The engine, its decoder and
+    /// its decoded position stay alive, so a resume is a `Play()` instead of a fresh source open
+    /// + seek + decode. A Stop, a stream that is already silent, or a pause the engine cannot
+    /// honour keeps the old release path (`Shutdown`, `eng = None`); resuming such a player starts
+    /// the engine again from the saved position.
     pub fn set_paused(&mut self, paused: bool, stop: bool) {
         if paused {
+            if self.paused { return; }
+            if !stop && self.eng.is_some() && self.vol > 0.0005 {
+                self.pause_after_fade = true;
+                if self.tgt != 0.0 {
+                    let was = self.vol;
+                    (self.from, self.tgt, self.t0) = (was, 0.0, Instant::now());
+                    crate::app::log(&format!(
+                        "audio fade: {was:.2} -> 0.00 over {} ms (pause after fade)",
+                        FADE_OUT.as_millis()
+                    ));
+                }
+                return;
+            }
+            self.pause_after_fade = false;
             match (self.eng.clone(), stop) {
                 (Some(eng), false) => unsafe {
                     self.pos = eng.GetCurrentTime();
@@ -635,6 +750,7 @@ impl HwPlayer {
 
         // Resume. A kept engine continues from the paused position without reopening the source;
         // only a released engine (Stop, failed Pause, device recovery) starts from `self.pos`.
+        self.pause_after_fade = false;
         if let Some(eng) = self.eng.clone() {
             if !self.paused {
                 return; // already playing (for example, only the volume action changed)
@@ -642,7 +758,13 @@ impl HwPlayer {
             unsafe {
                 if eng.Play().is_ok() {
                     self.paused = false;
-                    crate::app::log(&format!("video resumed at {:.1} s (engine kept)", self.pos));
+                    // The fade-in starts now, from the level the engine actually has.
+                    (self.from, self.t0) = (self.vol, Instant::now());
+                    crate::app::log(&format!(
+                        "video resumed at {:.1} s (engine kept, {} ms fade-in)",
+                        self.pos,
+                        FADE_IN.as_millis()
+                    ));
                     return;
                 }
                 let _ = eng.Shutdown();
@@ -652,6 +774,7 @@ impl HwPlayer {
             crate::app::log("video resume: Play failed, restarting the engine");
         }
         self.paused = false;
+        (self.from, self.t0) = (self.vol, Instant::now());
         let now = Instant::now();
         let reuse = self.reuse();
         let result = start(&self.mgr, &self.path, self.pos, self.vol, &self.signals, reuse.as_ref());
@@ -683,6 +806,36 @@ impl Drop for HwPlayer {
 mod tests {
     use super::*;
     use windows::Win32::Foundation::{S_FALSE, S_OK};
+
+    #[test]
+    fn fades_are_shorter_when_silencing_than_when_restoring() {
+        assert_eq!(fade_time(0.8, 0.0), FADE_OUT);
+        assert_eq!(fade_time(1.0, 0.0), FADE_OUT);
+        assert_eq!(fade_time(0.0, 0.8), FADE_IN);
+        assert_eq!(fade_time(0.2, 1.0), FADE_IN);
+    }
+
+    #[test]
+    fn a_fade_reaches_zero_and_returns_the_user_level_exactly() {
+        let (v, done) = ramp_at(0.8, 0.0, Duration::from_millis(125));
+        assert!((v - 0.4).abs() < 0.01 && !done, "halfway: {v}");
+        assert_eq!(ramp_at(0.8, 0.0, FADE_OUT), (0.0, true));
+        let (v, done) = ramp_at(0.0, 0.8, Duration::from_millis(175));
+        assert!((v - 0.4).abs() < 0.01 && !done, "halfway in: {v}");
+        assert_eq!(ramp_at(0.0, 0.8, FADE_IN), (0.8, true), "a lower user level is restored exactly");
+        assert_eq!(ramp_at(0.0, 0.8, FADE_IN * 2), (0.8, true), "never overshoots");
+    }
+
+    #[test]
+    fn reversing_mid_fade_starts_from_the_level_reached_so_far() {
+        let (mid, done) = ramp_at(1.0, 0.0, Duration::from_millis(125));
+        assert!(!done);
+        assert!((mid - 0.5).abs() < 0.01);
+        // A new ramp from the current level must not jump: 175 ms of the 350 ms fade-in.
+        let (back, done) = ramp_at(mid, 1.0, Duration::from_millis(175));
+        assert!(!done);
+        assert!((back - 0.75).abs() < 0.02, "got {back}");
+    }
 
     #[test]
     fn only_s_ok_confirms_a_new_frame() {
